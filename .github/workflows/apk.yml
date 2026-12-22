@@ -74,3 +74,79 @@ jobs:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
         run: |
           echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/clave.jks"
+          cat >> android/app/build.gradle <<'EOF'
+          android {
+              signingConfigs {
+                  ci {
+                      storeFile file(System.getenv("KEYSTORE_PATH"))
+                      storePassword System.getenv("KEYSTORE_PASSWORD")
+                      keyAlias System.getenv("KEY_ALIAS")
+                      keyPassword System.getenv("KEYSTORE_PASSWORD")
+                  }
+              }
+              buildTypes {
+                  debug {
+                      signingConfig signingConfigs.ci
+                  }
+              }
+          }
+          EOF
+
+      - name: Aceptar licencias del SDK
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+
+      - name: Compilar el APK (con huella y carpetas del teléfono)
+        id: completa
+        continue-on-error: true
+        working-directory: android
+        env:
+          KEYSTORE_PATH: ${{ runner.temp }}/clave.jks
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      # Plan B: si la parte nativa no compila, se arma igual la app sin ella
+      # (sin huella ni carpetas del teléfono). Las galerías y el bloqueo por barras funcionan igual.
+      - name: Compilar sin la parte nativa (solo si falló la anterior)
+        if: steps.completa.outcome == 'failure'
+        working-directory: android
+        env:
+          KEYSTORE_PATH: ${{ runner.temp }}/clave.jks
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          DIR="$(cat "$RUNNER_TEMP/dir-java.txt")"
+          PKG="$(cat "$RUNNER_TEMP/paquete.txt")"
+          rm -f "../$DIR/TelefonoPlugin.java"
+          cat > "../$DIR/MainActivity.java" <<JAVA
+          package $PKG;
+
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {}
+          JAVA
+          echo "SIN_NATIVO=1" >> "$GITHUB_ENV"
+          echo "::warning::La parte nativa no compiló: se arma el APK sin huella ni carpetas del teléfono."
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Guardar el APK como archivo de la ejecución
+        uses: actions/upload-artifact@v4
+        with:
+          name: mi-galeria-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Publicar el APK para descargarlo directo
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk mi-galeria.apk
+          if [ "$SIN_NATIVO" = "1" ]; then
+            TITULO="APK n.º ${{ github.run_number }} (SIN huella ni carpetas)"
+            NOTAS="Versión de emergencia: la parte nativa no compiló. No la instales todavía: avisá para corregirla."
+          else
+            TITULO="APK n.º ${{ github.run_number }}"
+            NOTAS="APK de prueba (debug). Descargalo e instalalo en el teléfono."
+          fi
+          gh release create "apk-${{ github.run_number }}" mi-galeria.apk --title "$TITULO" --notes "$NOTAS"
