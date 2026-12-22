@@ -102,6 +102,32 @@ textarea.inp{resize:vertical;font-size:15px}
 #busy{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:95;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
 .spin{width:36px;height:36px;border-radius:50%;border:4px solid #444;border-top-color:var(--ac);animation:sp 1s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
+
+/* bloqueo por barras */
+.top{display:flex;align-items:center;gap:8px}
+.top h1{flex:1}
+#lock{position:fixed;inset:0;z-index:88;background:var(--bg);overflow:auto;display:flex;padding:calc(var(--sat) + 20px) 20px calc(var(--sab) + 20px)}
+.lkbox{width:100%;max-width:440px;margin:auto;display:flex;flex-direction:column;gap:12px}
+.lkbox h2{margin:0;font-size:24px}
+.lkbox p{margin:0;color:var(--mu);font-size:15px;line-height:1.4}
+.lkbars{display:flex;flex-direction:column;gap:12px;margin:8px 0}
+.lkrow{display:flex;align-items:center;gap:12px}
+.lkb{width:60px;height:56px;border-radius:14px;background:var(--sf2);display:flex;align-items:center;justify-content:center;flex:none;touch-action:manipulation}
+.lkb:active{background:var(--ac)}
+.lkseg{flex:1;display:grid;grid-template-columns:repeat(5,1fr) 3px repeat(5,1fr);gap:4px;height:36px}
+.lkseg i{background:#3b3b49;border-radius:4px;transition:background .12s}
+.lkseg i:nth-child(6){grid-column:7}
+.lkseg i.on{background:var(--ac)}
+#lkMsg{min-height:42px;color:#ffb4c0}
+.lkbtns{display:flex;gap:10px}
+.lkbtns .btn{flex:1}
+.lkcode{font:700 24px/1.3 ui-monospace,Menlo,Consolas,monospace;letter-spacing:1px;text-align:center;background:var(--sf);border-radius:12px;padding:18px 8px;user-select:text;-webkit-user-select:text}
+.lkbox .link{min-height:44px;align-self:center}
+#lock button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.lkbars.no{animation:lkno .3s}
+@keyframes lkno{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+@media (max-height:480px){#lock{padding-top:calc(var(--sat) + 8px);padding-bottom:calc(var(--sab) + 8px)}.lkbox{max-width:560px;gap:6px}.lkbars{gap:6px;margin:2px 0}.lkb{height:46px}.lkseg{height:28px}#lkMsg{min-height:21px}}
+@media (prefers-reduced-motion:reduce){.lkbars.no{animation:none}}
 </style>
 </head>
 <body>
@@ -114,6 +140,7 @@ textarea.inp{resize:vertical;font-size:15px}
 </div>
 
 <div id="modalRoot"></div>
+<div id="lock" hidden></div>
 <div id="toast"></div>
 <div id="busy" hidden><div class="spin"></div><span id="busyT">Guardando…</span></div>
 <input type="file" id="picker" accept="image/*,video/*,.gif,.webm,.webp,.apng,.avif,.mp4,.mkv" multiple hidden>
@@ -132,6 +159,9 @@ const I={
  move:'<svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 13h6M13 10l3 3-3 3"/></svg>',
  heart:'<svg viewBox="0 0 24 24"><path d="M12 21s-7-4.6-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.4-9.5 9-9.5 9z"/></svg>',
  download:'<svg viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>',
+ lock:'<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
+ unlock:'<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.7-1.5"/></svg>',
+ next:'<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>',
  check:'<svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>'
 };
 
@@ -291,7 +321,7 @@ function route(state){
   }
   if(state.v==='gallery')setSel(!!state.sel);
 }
-window.addEventListener('popstate',e=>route(e.state));
+window.addEventListener('popstate',e=>{if(lkMode==='ajuste')lkClose();route(e.state);});
 
 function renderView(state){
   io.disconnect();visible.clear();revokeAll();selected.clear();
@@ -310,7 +340,7 @@ function renderHome(){
   cur={key:'home'};
   const n=favItems().length;
   app.className='';
-  app.innerHTML=`<div class="top"><h1>Mis galerías</h1></div>
+  app.innerHTML=`<div class="top"><h1>Mis galerías</h1>${persistOK?`<button class="ib" id="bLock" aria-label="${LK?'Opciones de bloqueo':'Poner bloqueo'}">${LK?I.lock:I.unlock}</button>`:''}</div>
    ${persistOK?'':'<div class="warn">Este navegador no permite guardar datos aquí: lo que cargues se perderá al cerrar. Abrí la app desde una página web (por ejemplo GitHub Pages).</div>'}
    <div class="actions">
      <button class="btn primary" id="bNew">${I.plus} Crear galería</button>
@@ -318,6 +348,7 @@ function renderHome(){
    </div><div class="list" id="list"></div>`;
   $('#bNew').onclick=()=>nav({v:'create'});
   $('#bFav').onclick=()=>nav({v:'fav'});
+  if($('#bLock'))$('#bLock').onclick=lockMenu;
   const list=$('#list');
   if(!DB.galleries.length){list.innerHTML='<div class="empty">Todavía no hay galerías.<br>Creá la primera con el botón de arriba.</div>';return;}
   DB.galleries.forEach(g=>{
@@ -829,13 +860,177 @@ async function downloadCurrent(){
   }
 }
 
+/* ---------- bloqueo por barras ----------
+   Cuatro barras de 10 posiciones. Se guarda una huella de la combinación, nunca la combinación.
+   Frena a quien tenga el teléfono en la mano; no cifra los archivos. */
+const LK_KEY='galeria_bloqueo',LK_GRACIA=30000,LK_INTENTOS=5;
+const lockEl=$('#lock');
+let LK=null,lkMode='',lkTimer=0,lkBusy=false;
+function lkLoad(){try{const j=JSON.parse(localStorage.getItem(LK_KEY));if(j&&j.h&&j.s)LK=j;}catch(e){}}
+function lkSave(){try{if(LK)localStorage.setItem(LK_KEY,JSON.stringify(LK));else localStorage.removeItem(LK_KEY);return true;}catch(e){return false;}}
+async function lkHash(txt,salt){
+  if(window.crypto&&crypto.subtle){
+    const e=new TextEncoder(),k=await crypto.subtle.importKey('raw',e.encode(txt),'PBKDF2',false,['deriveBits']);
+    const b=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:e.encode(salt),iterations:150000},k,256);
+    return 'p'+[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+  }
+  let a=0xdeadbeef,b=0x41c6ce57;const t=salt+txt;   // página abierta como archivo suelto: sin crypto.subtle
+  for(let n=0;n<2000;n++)for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677);a^=b>>>15;b^=a>>>13;}
+  return 'j'+(a>>>0).toString(16)+(b>>>0).toString(16);
+}
+/* Devuelve por qué no sirve una combinación, o '' si está bien */
+function lkRegular(v){
+  const[a,b,c,d]=v;
+  if(v.some(x=>x<1))return 'Falta llenar alguna barra: poné al menos una posición en cada una.';
+  if(a===b&&b===c&&c===d)return 'Las cuatro barras están iguales. Variá las posiciones.';
+  if(b-a===c-b&&c-b===d-c)return 'Forma una escalera pareja. Variá las posiciones.';
+  if((a===c&&b===d)||(a===b&&c===d)||(a===d&&b===c))return 'Es un dibujo que se repite. Variá las posiciones.';
+  return '';
+}
+function lkShow(mode){
+  lkMode=mode;lockEl.hidden=false;[app,viewer,modalRoot].forEach(e=>{e.inert=true;});pauseGrid();
+}
+function lkClose(){
+  clearInterval(lkTimer);lkMode='';lkBusy=false;lockEl.hidden=true;lockEl.innerHTML='';
+  [app,viewer,modalRoot].forEach(e=>{e.inert=false;});if(!viewing)resumeGrid();
+}
+/* Pantalla de barras. onOk recibe las 4 posiciones y devuelve un mensaje si no sirven;
+   con vaciar=true, además las regresa a 0. */
+function lkBars({title,hint,ok,onOk,cancel,link}){
+  clearInterval(lkTimer);
+  const v=[0,0,0,0];
+  lockEl.innerHTML=`<div class="lkbox"><h2 tabindex="-1"></h2><p></p><div class="lkbars">${v.map((_,i)=>
+    `<div class="lkrow"><button class="lkb" data-i="${i}">${I.next}</button><div class="lkseg" aria-hidden="true">${'<i></i>'.repeat(10)}</div></div>`).join('')}</div>
+    <p id="lkMsg" role="alert"></p>
+    <div class="lkbtns">${cancel?'<button class="btn" data-c>Cancelar</button>':''}<button class="btn" data-v>Vaciar</button><button class="btn primary" data-ok></button></div></div>`;
+  const q=x=>lockEl.querySelector(x),msg=q('#lkMsg'),bOk=q('[data-ok]'),bars=q('.lkbars');
+  q('h2').textContent=title;q('p').textContent=hint;bOk.textContent=ok;
+  const paint=()=>bars.querySelectorAll('.lkrow').forEach((r,i)=>{
+    r.querySelectorAll('i').forEach((s,n)=>s.classList.toggle('on',n<v[i]));
+    r.firstElementChild.setAttribute('aria-label','Barra '+(i+1)+', posición '+v[i]+' de 10');
+  });
+  const empty=()=>{v.fill(0);paint();};
+  bars.onclick=e=>{
+    const b=e.target.closest('.lkb');if(!b||lkBusy)return;
+    const i=+b.dataset.i;v[i]=v[i]>=10?0:v[i]+1;msg.textContent='';paint();
+    if(navigator.vibrate)navigator.vibrate(8);
+  };
+  q('[data-v]').onclick=()=>{if(!lkBusy){empty();msg.textContent='';}};
+  if(cancel)q('[data-c]').onclick=()=>history.back();
+  bOk.onclick=async()=>{
+    if(lkBusy)return;lkBusy=true;
+    let r=null;try{r=await onOk(v.slice());}finally{lkBusy=false;}
+    if(!r||!bars.isConnected)return;
+    if(r.vaciar)empty();
+    msg.textContent=r.msg;bars.classList.remove('no');void bars.offsetWidth;bars.classList.add('no');
+    if(r.espera)wait();
+  };
+  function wait(){
+    clearInterval(lkTimer);
+    const tick=()=>{
+      const s=LK?Math.ceil((LK.t-Date.now())/1000):0;
+      if(s<=0){clearInterval(lkTimer);bOk.disabled=false;bOk.textContent=ok;msg.textContent='';return;}
+      bOk.disabled=true;bOk.textContent='Esperá '+(s>90?Math.ceil(s/60)+' min':s+' s');
+      msg.textContent='Demasiados intentos seguidos.';
+    };
+    tick();if(bOk.disabled)lkTimer=setInterval(tick,500);
+  }
+  if(link){const b=document.createElement('button');b.className='link';b.textContent=link.text;b.onclick=link.go;q('.lkbox').appendChild(b);}
+  paint();q('h2').focus({preventScroll:true});
+  return{wait};
+}
+async function lkCheck(v){   // null si es correcta
+  if(LK.t>Date.now())return{msg:'',vaciar:true,espera:true};
+  if(await lkHash(v.join('-'),LK.s)===LK.h){LK.f=0;LK.t=0;lkSave();return null;}
+  LK.f=(LK.f||0)+1;
+  const pasa=LK.f>=LK_INTENTOS;
+  if(pasa)LK.t=Date.now()+Math.min(900,30*2**(LK.f-LK_INTENTOS))*1000;
+  lkSave();
+  return{msg:'Combinación incorrecta. Las barras volvieron a 0.',vaciar:true,espera:pasa};
+}
+/* Pide la combinación para entrar */
+function lkAsk(then){
+  lkShow('abrir');
+  const s=lkBars({title:'Galería bloqueada',hint:'Llená cada barra hasta tu posición y tocá Abrir. Después de la 10 vuelve a 0.',ok:'Abrir',
+    onOk:async v=>{const r=await lkCheck(v);if(r)return r;lkClose();if(then)then();},
+    link:{text:'Olvidé la combinación',go:()=>lkForgot(then)}});
+  if(LK.t>Date.now())s.wait();
+}
+function lkForgot(then){
+  clearInterval(lkTimer);
+  lockEl.innerHTML=`<div class="lkbox"><h2>Código de recuperación</h2><p>Escribí el código de 12 caracteres que anotaste al crear el bloqueo.</p>
+    <input class="inp" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" aria-label="Código de recuperación">
+    <p id="lkMsg" role="alert"></p><div class="lkbtns"><button class="btn" data-c>Volver</button><button class="btn primary" data-ok>Usar código</button></div></div>`;
+  const i=lockEl.querySelector('input'),go=async()=>{
+    if(lkBusy)return;lkBusy=true;
+    const c=i.value.toUpperCase().replace(/[^A-Z0-9]/g,''),ok=await lkHash(c,LK.s)===LK.r;lkBusy=false;
+    if(!ok){lockEl.querySelector('#lkMsg').textContent='Ese código no es correcto.';return;}
+    LK=null;lkSave();lkClose();if(then)then();
+    if(cur.key==='home')renderHome();
+    toast('Bloqueo quitado. Podés crear otro desde el candado.');
+  };
+  i.onkeydown=e=>{if(e.key==='Enter')go();};
+  lockEl.querySelector('[data-ok]').onclick=go;lockEl.querySelector('[data-c]').onclick=()=>lkAsk(then);i.focus();
+}
+/* Crear o cambiar la combinación: elegir, repetir y anotar el código */
+function lkSetup(){
+  lkBars({title:'Elegí tu combinación',hint:'Tocá el botón de cada barra hasta la posición que quieras. Después de la 10 vuelve a 0.',ok:'Guardar',cancel:true,
+    onOk:async v=>{const m=lkRegular(v);if(m)return{msg:m};lkRepeat(v);}});
+}
+function lkRepeat(v){
+  lkBars({title:'Repetila',hint:'Así te asegurás de recordarla.',ok:'Confirmar',cancel:true,
+    onOk:async w=>w.join()===v.join()?lkCode(v):{msg:'No coincide con la anterior. Las barras volvieron a 0.',vaciar:true},
+    link:{text:'Elegir otra combinación',go:lkSetup}});
+}
+async function lkCode(v){
+  const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',rnd=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(x=>A[x%32]).join('');
+  const code=rnd(12),salt=rnd(16),nuevo={s:salt,h:await lkHash(v.join('-'),salt),r:await lkHash(code,salt),f:0,t:0};
+  if(lkMode!=='ajuste')return;
+  lockEl.innerHTML=`<div class="lkbox"><h2>Anotá este código</h2><p>Si olvidás la combinación, es la única forma de volver a entrar. Se muestra una sola vez: escribilo en papel.</p>
+    <div class="lkcode">${code.match(/.{4}/g).join('-')}</div>
+    <div class="lkbtns"><button class="btn" data-c>Cancelar</button><button class="btn primary" data-ok>Ya lo anoté</button></div></div>`;
+  lockEl.querySelector('[data-c]').onclick=()=>history.back();
+  lockEl.querySelector('[data-ok]').onclick=()=>{
+    const antes=LK;LK=nuevo;
+    if(!lkSave()){LK=antes;toast('No se pudo guardar el bloqueo');}else toast('Bloqueo activado');
+    renderHome();history.back();
+  };
+}
+function lkAdjust(first){history.pushState({v:'home'},'');lkShow('ajuste');first();}
+function lkVerify(title,then){
+  const s=lkBars({title,hint:'Primero poné la combinación actual.',ok:'Continuar',cancel:true,onOk:async v=>{const r=await lkCheck(v);if(r)return r;then();}});
+  if(LK.t>Date.now())s.wait();
+}
+function lockMenu(){
+  if(!LK){lkAdjust(lkSetup);return;}
+  modal(`<h3>Bloqueo</h3><button class="btn primary" data-b>${I.lock} Bloquear ahora</button>
+    <button class="btn" data-c>Cambiar combinación</button><button class="btn" data-q>Quitar bloqueo</button><button class="btn" data-x>Cancelar</button>`,s=>{
+    const on=(k,f)=>{s.querySelector('[data-'+k+']').onclick=()=>{closeModals();f();};};
+    on('b',()=>lkAsk());on('x',()=>{});
+    on('c',()=>lkAdjust(()=>lkVerify('Cambiar combinación',lkSetup)));
+    on('q',()=>lkAdjust(()=>lkVerify('Quitar bloqueo',()=>{LK=null;lkSave();renderHome();history.back();toast('Bloqueo quitado');})));
+  });
+}
+/* Al volver después de un rato, pide la combinación otra vez. Elegir archivos no cuenta como salir. */
+let hidAt=0,picking=false;
+picker.addEventListener('click',()=>{picking=true;});
+['change','cancel'].forEach(n=>picker.addEventListener(n,()=>{picking=false;}));
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){hidAt=Date.now();return;}
+  const fuera=Date.now()-hidAt,p=picking;picking=false;
+  if(!LK||p||lkMode==='abrir'||fuera<LK_GRACIA)return;
+  if(lkMode==='ajuste')history.back();
+  setTimeout(()=>lkAsk(),lkMode==='ajuste'?80:0);
+});
+
 /* ---------- arranque ---------- */
 (async()=>{
   try{history.scrollRestoration='manual';}catch(e){}
   loadIndex();
   try{idb=await openDB();}catch(e){idb=null;persistOK=false;}
   history.replaceState({v:'home'},'');
-  route({v:'home'});
+  lkLoad();
+  if(LK)lkAsk(()=>route({v:'home'}));else route({v:'home'});
 })();
 })();
 </script>
