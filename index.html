@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0f0f12">
 <title>Galería</title>
 <style>
-:root{--bg:#0f0f12;--sf:#1a1a21;--sf2:#25252e;--tx:#f2f2f6;--mu:#9a9aa8;--ac:#6c8cff;--hr:#ff4d6d;--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px)}
+:root{--bg:#0f0f12;--sf:#1a1a21;--sf2:#25252e;--tx:#f2f2f6;--mu:#9a9aa8;--ac:#6c8cff;--hr:#ff4d6d;--sat:var(--safe-area-inset-top,env(safe-area-inset-top,0px));--sab:var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px))}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 html,body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
@@ -72,8 +72,26 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .pv .ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;background:#2a2a35}
 .link{color:var(--ac);font-size:14px;padding:6px 0}
 .bk{background:#2a1d1d!important}
-.bk::before{content:"enlace roto";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#d99;font-size:11px;text-align:center;padding:4px;z-index:1}
+.bk::before{content:"no disponible";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#d99;font-size:11px;text-align:center;padding:4px;z-index:1}
 textarea.inp{resize:vertical;font-size:15px}
+
+/* fotos del teléfono, menú y elección de imágenes de una página */
+.h2{margin:14px 16px 0;font-size:19px;font-weight:700}
+.nota{margin:4px 16px 0;color:var(--mu);font-size:14px;line-height:1.4}
+.vid::before{content:"";position:absolute;right:6px;bottom:6px;width:22px;height:22px;border-radius:50%;background:rgba(0,0,0,.6);z-index:1}
+.vid::after{content:"";position:absolute;right:12px;bottom:11px;border:6px solid transparent;border-left:9px solid #fff;border-right:0;z-index:1}
+.th.vid.sel::after{right:0;bottom:0;border:0;z-index:1}
+.sw{display:flex;align-items:center;gap:12px;min-height:52px;padding:8px 12px;background:var(--sf2);border-radius:12px;cursor:pointer}
+.sw input{width:22px;height:22px;accent-color:var(--ac);flex:none}
+.sw span{display:flex;flex-direction:column;min-width:0;font-size:15px}
+.sw small{color:var(--mu);font-size:13px;overflow-wrap:anywhere}
+.eleg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;overflow:auto}
+.eleg button{position:relative;aspect-ratio:1;border-radius:8px;overflow:hidden;background:#1b1b1f;border:3px solid transparent;padding:0}
+.eleg button[aria-pressed=true]{border-color:var(--ac)}
+.eleg img,.eleg video{width:100%;height:100%;object-fit:cover;display:block}
+.eleg .ok{position:absolute;top:4px;right:4px;width:24px;height:24px;border-radius:50%;background:var(--ac);display:none;align-items:center;justify-content:center}
+.eleg .ok svg{width:16px;height:16px}
+.eleg button[aria-pressed=true] .ok{display:flex}
 
 /* visor */
 #viewer{position:fixed;inset:0;background:#000;z-index:50;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -108,7 +126,7 @@ textarea.inp{resize:vertical;font-size:15px}
 .top h1{flex:1}
 #lock{position:fixed;inset:0;z-index:88;background:var(--bg);overflow:auto;display:flex;padding:calc(var(--sat) + 20px) 20px calc(var(--sab) + 20px)}
 .lkbox{width:100%;max-width:440px;margin:auto;display:flex;flex-direction:column;gap:12px}
-.lkbox h2{margin:0;font-size:24px}
+.lkbox h2{margin:0;font-size:24px;outline:none}
 .lkbox p{margin:0;color:var(--mu);font-size:15px;line-height:1.4}
 .lkbars{display:flex;flex-direction:column;gap:12px;margin:8px 0}
 .lkrow{display:flex;align-items:center;gap:12px}
@@ -145,6 +163,8 @@ textarea.inp{resize:vertical;font-size:15px}
 <div id="busy" hidden><div class="spin"></div><span id="busyT">Guardando…</span></div>
 <input type="file" id="picker" accept="image/*,video/*,.gif,.webm,.webp,.apng,.avif,.mp4,.mkv" multiple hidden>
 
+<script src="puente.js"></script>
+<script src="enlaces.js"></script>
 <script>
 (()=>{
 'use strict';
@@ -161,6 +181,9 @@ const I={
  download:'<svg viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>',
  lock:'<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
  unlock:'<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.7-1.5"/></svg>',
+ menu:'<svg viewBox="0 0 24 24"><path d="M12 5v.01M12 12v.01M12 19v.01" stroke-width="3.4"/></svg>',
+ phone:'<svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg>',
+ finger:'<svg viewBox="0 0 24 24"><path d="M6 19c1-2 1.5-4 1.5-7a4.5 4.5 0 0 1 9 0c0 3-.3 5.5-1.2 8M12 12c0 4-.6 6.5-2 9M4 15c.4-1 .5-2 .5-3a7.5 7.5 0 0 1 15 0c0 1.5 0 3-.3 4.5"/></svg>',
  next:'<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>',
  check:'<svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>'
 };
@@ -203,9 +226,9 @@ const bDel=k=>idb?tx('readwrite',s=>{s.delete(k);}):(memStore.delete(k),Promise.
 const $=s=>document.querySelector(s);
 const app=$('#app'),viewer=$('#viewer'),stage=$('#stage'),picker=$('#picker'),modalRoot=$('#modalRoot');
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
-const gal=id=>DB.galleries.find(g=>g.id===id);
+const gal=id=>String(id).startsWith('d:')?dev.abiertas.get(id):DB.galleries.find(g=>g.id===id);
 function findItem(id){for(const g of DB.galleries){const it=g.items.find(i=>i.id===id);if(it)return{g,it};}return null;}
-function favItems(){const o=[];DB.galleries.forEach(g=>g.items.forEach(i=>{if(i.fav)o.push(i);}));return o;}
+function favItems(){const o=[];DB.galleries.forEach(g=>g.items.forEach(i=>{if(i.fav)o.push(i);}));Object.values(DB.devFav||{}).forEach(i=>o.push(i));return o;}
 let toastT;
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2400);}
 function busy(on,txt){$('#busy').hidden=!on;if(txt)$('#busyT').textContent=txt;}
@@ -257,7 +280,7 @@ async function ingest(files){
 /* ---------- cache de URLs y carga perezosa ---------- */
 const urls=new Map();
 function urlFor(key){
-  if(!urls.has(key))urls.set(key,bGet(key).then(b=>b?URL.createObjectURL(b):null));
+  if(!urls.has(key))urls.set(key,key.startsWith('mini:')?Nativo.mini(key.slice(5)).then(u=>u||Nativo.src(key.slice(5))):bGet(key).then(b=>b?URL.createObjectURL(b):null));
   return urls.get(key);
 }
 function revokeAll(){urls.forEach(p=>p.then(u=>u&&URL.revokeObjectURL(u)));urls.clear();}
@@ -271,13 +294,18 @@ const io=new IntersectionObserver(es=>{
   for(const e of es){
     const el=e.target;
     if(e.isIntersecting){
-      if(!el._ld){el._ld=1;if(el._c)loadRemote(el);else urlFor(el.dataset.key).then(u=>{if(u)el.src=u;});}
+      if(!el._ld){el._ld=1;if(el._c)loadRemote(el);else urlFor(el.dataset.key).then(u=>{if(u){if(el.dataset.key.startsWith('mini:'))el.onerror=()=>{el.style.display='none';if(el.parentElement)el.parentElement.classList.add('bk');};el.src=u;}});}
       if(el.tagName==='VIDEO'){visible.add(el);if(!viewing)el.play().catch(()=>{});}
     }else if(el.tagName==='VIDEO'){visible.delete(el);el.pause();}
   }
 },{rootMargin:'250px'});
 function mediaEl(item,thumb){
   let el;
+  if(item.dev){   // del teléfono: miniatura quieta, que no pesa
+    el=document.createElement('img');el.decoding='async';el.draggable=false;el.alt='';
+    if(!thumb&&item.kind==='image')el._c=[Nativo.src(item.dev)];else el.dataset.key='mini:'+item.dev;
+    io.observe(el);return el;
+  }
   if(item.kind==='video'){
     el=document.createElement('video');
     el.muted=true;el.loop=true;el.playsInline=true;
@@ -328,6 +356,7 @@ function renderView(state){
   if(state.v==='fav')return renderGallery(null);
   if(state.v==='create')return renderCreate();
   if(state.v==='gallery'){
+    if(String(state.id).startsWith('d:'))return dev.abrir(state.id);
     const g=gal(state.id);
     if(!g){history.replaceState({v:'home'},'');return renderHome();}
     return renderGallery(g);
@@ -340,12 +369,13 @@ function renderHome(){
   cur={key:'home'};
   const n=favItems().length;
   app.className='';
-  app.innerHTML=`<div class="top"><h1>Mis galerías</h1>${persistOK?`<button class="ib" id="bLock" aria-label="${LK?'Opciones de bloqueo':'Poner bloqueo'}">${LK?I.lock:I.unlock}</button>`:''}</div>
+  app.innerHTML=`<div class="top"><h1>Mis galerías</h1>${persistOK?`<button class="ib" id="bLock" aria-label="${LK?'Opciones de bloqueo':'Poner bloqueo'}">${LK?I.lock:I.unlock}</button>`:''}<button class="ib" id="bMenu" aria-label="Más opciones">${I.menu}</button></div>
    ${persistOK?'':'<div class="warn">Este navegador no permite guardar datos aquí: lo que cargues se perderá al cerrar. Abrí la app desde una página web (por ejemplo GitHub Pages).</div>'}
    <div class="actions">
      <button class="btn primary" id="bNew">${I.plus} Crear galería</button>
      <button class="btn" id="bFav">${I.heart} Ver favoritos <span class="pill">${n}</span></button>
-   </div><div class="list" id="list"></div>`;
+   </div><div class="list" id="list" ${Nativo.tel?'style="padding-bottom:8px"':''}></div><section id="devs"></section>`;
+  $('#bMenu').onclick=homeMenu;dev.pintar();
   $('#bNew').onclick=()=>nav({v:'create'});
   $('#bFav').onclick=()=>nav({v:'fav'});
   if($('#bLock'))$('#bLock').onclick=lockMenu;
@@ -429,10 +459,10 @@ let gridEl;
 function renderGallery(g){
   const isFav=!g;
   const items=isFav?favItems():g.items;
-  cur={key:isFav?'fav':'g:'+g.id,fav:isFav,galleryId:g?g.id:null,items};
+  cur={key:isFav?'fav':'g:'+g.id,fav:isFav,dev:!!(g&&g.dev),galleryId:g?g.id:null,items};
   app.className='';
   app.innerHTML=`<div class="bar">
-    <div class="bn normal"><button class="ib" id="bBack">${I.back}</button><div class="ttl" id="gTitle"></div>${isFav?'':`<button class="ib" id="bAdd" aria-label="Agregar">${I.plus}</button>`}</div>
+    <div class="bn normal"><button class="ib" id="bBack">${I.back}</button><div class="ttl" id="gTitle"></div>${isFav||g.dev?'':`<button class="ib" id="bAdd" aria-label="Agregar">${I.plus}</button>`}</div>
     <div class="bn selbar"><button class="ib" id="sX">${I.close}</button><div class="ttl" id="sCnt">0</div>
       <button class="ib" id="sRen" aria-label="Renombrar">${I.edit}</button>
       <button class="ib" id="sMov" aria-label="Mover">${I.move}</button>
@@ -454,14 +484,23 @@ function renderGallery(g){
     c.style.pointerEvents='auto';
     c.onclick=()=>{if(!app.classList.contains('selmode'))openViewer(items,items.indexOf(pick));};
     cov.appendChild(c);
-    items.forEach(it=>{
-      const t=document.createElement('div');t.className='th';t.dataset.id=it.id;
+    const poner=it=>{
+      const t=document.createElement('div');t.className='th'+(it.dev&&it.kind==='video'?' vid':'')+(selected.has(it.id)?' sel':'');t.dataset.id=it.id;
       t.appendChild(mediaEl(it,true));
       const k=document.createElement('div');k.className='chk';k.innerHTML=I.check;t.appendChild(k);
       gridEl.appendChild(t);
-    });
+    };
+    if(!cur.dev)items.forEach(poner);
+    else{   // una carpeta puede tener miles: se agregan a medida que bajás
+      let n=0;const grid=gridEl,fin=document.createElement('div');fin.style.cssText='grid-column:1/-1;height:1px';
+      const mas=()=>{const h=Math.min(items.length,n+150);for(;n<h;n++)poner(items[n]);if(n<items.length){grid.appendChild(fin);ob.unobserve(fin);ob.observe(fin);}else{ob.disconnect();fin.remove();}};
+      const ob=new IntersectionObserver(e=>{if(!grid.isConnected){ob.disconnect();return;}if(e.some(x=>x.isIntersecting))mas();},{rootMargin:'900px'});
+      mas();
+    }
   }
-  if(!isFav&&g){
+  if(g&&g.dev){
+    $('#sX').onclick=()=>history.back();$('#sMov').onclick=dev.copiar;$('#sMov').setAttribute('aria-label','Copiar a una galería');$('#sDel').hidden=true;
+  }else if(!isFav&&g){
     const addItems=nw=>{if(nw.length){g.items.push(...nw);saveIndex();dirty=true;toast(nw.length+' agregado(s)');route(history.state);}};
     const addLocal=()=>{
       picker.value='';
@@ -498,7 +537,7 @@ function refreshSel(){
   gridEl.querySelectorAll('.th').forEach(t=>t.classList.toggle('sel',selected.has(t.dataset.id)));
   const c=$('#sCnt'),r=$('#sRen');
   if(c)c.textContent=selected.size+(selected.size===1?' seleccionada':' seleccionadas');
-  if(r)r.hidden=selected.size!==1;
+  if(r)r.hidden=selected.size!==1||cur.dev;
 }
 function toggleSel(id){
   if(selected.has(id))selected.delete(id);else selected.add(id);
@@ -614,7 +653,9 @@ $('#vBack').innerHTML=I.back;$('#vDl').innerHTML=I.download;$('#vDl').onclick=do
 $('#vBack').onclick=()=>history.back();
 $('#vFav').onclick=()=>{
   const it=V.list&&V.list[V.idx];if(!it)return;
-  it.fav=!it.fav;saveIndex();updFav();
+  it.fav=!it.fav;
+  if(it.dev){DB.devFav=DB.devFav||{};if(it.fav)DB.devFav[it.dev]=it;else delete DB.devFav[it.dev];}
+  saveIndex();updFav();
   if(cur.fav)dirty=true;
 };
 function updFav(){
@@ -639,7 +680,8 @@ async function loadCurrent(){
   $('#vCnt').textContent=(V.idx+1)+' / '+V.list.length;
   $('#vName').textContent=it.name;updFav();
   let u=null;
-  if(!it.remote){u=await urlFor(it.id);if(tok!==V.tok||!u)return;}
+  if(it.dev)u=Nativo.src(it.dev);
+  else if(!it.remote){u=await urlFor(it.id);if(tok!==V.tok||!u)return;}
   const isV=it.kind==='video';let el;
   if(isV){
     el=document.createElement('video');
@@ -653,7 +695,7 @@ async function loadCurrent(){
   const cands=it.remote?it.remote.full.slice():[u];
   const nxt=()=>{
     const sr=cands.shift();
-    if(!sr){if(tok===V.tok)toast('No se pudo cargar. ¿El enlace sigue siendo público?');return;}
+    if(!sr){if(tok===V.tok)toast(it.dev?'No se pudo abrir. ¿Se borró del teléfono?':'No se pudo cargar. ¿El enlace sigue siendo público?');return;}
     el.src=sr;if(isV)el.play().catch(()=>{});
   };
   el.onerror=nxt;
@@ -799,37 +841,253 @@ function probe(p){
 }
 function linkDialog(done){
   modal(`<h3>Añadir desde enlace</h3>
-   <p class="muted">Pegá enlaces de archivos de Google Drive compartidos como “Cualquier persona con el enlace”, o de cualquier imagen, GIF o video público. Uno por línea.</p>
-   <textarea class="inp" id="lk" rows="4" placeholder="https://drive.google.com/file/d/…" autocomplete="off"></textarea>
+   <p class="muted">${Nativo.http?'Pegá el enlace de una publicación de Pinterest, Reddit, Photobucket u otra página, de una imagen o de un archivo público de Drive. Uno por línea.':'Pegá enlaces de archivos de Google Drive compartidos como “Cualquier persona con el enlace”, o de cualquier imagen, GIF o video público. Uno por línea.'}</p>
+   <textarea class="inp" id="lk" rows="4" placeholder="https://…" autocomplete="off"></textarea>${copiaHtml()}
    <div class="row"><button class="btn" data-x>Cancelar</button><button class="btn primary" data-ok>Añadir</button></div>`,s=>{
     const t=s.querySelector('#lk');setTimeout(()=>t.focus(),60);
     s.querySelector('[data-x]').onclick=closeModals;
-    s.querySelector('[data-ok]').onclick=async()=>{
+    s.querySelector('[data-ok]').onclick=()=>{
       const lines=t.value.split(/\s+/).filter(Boolean);
       if(!lines.length){t.focus();return;}
-      closeModals();const out=[];let bad=0,folder=false,i=0;
-      for(const raw of lines){
-        i++;busy(true,'Comprobando enlace '+i+' de '+lines.length+'…');
-        const p=parseLink(raw);
-        if(!p){bad++;continue;}
-        if(p.error){folder=true;continue;}
-        const r=await probe(p);
-        if(!r){bad++;continue;}
-        const full=[r.url,...r.cands.filter(u=>u!==r.url)];
-        out.push({id:uid(),name:p.name,kind:r.kind,mime:'',fav:false,th:false,ts:Date.now(),
-          remote:{full,thumb:r.kind==='video'?full:p.thumb,dl:p.dl||null}});
-      }
-      busy(false);
-      if(folder)toast('Las carpetas de Drive no se pueden usar: compartí cada archivo por separado');
-      else if(bad)toast(bad+' enlace(s) no se pudieron cargar. ¿Son públicos?');
-      done(out);
+      const c=copiaVal(s);closeModals();addLinks(lines,c,done);
     };
   });
+}
+/* "Guardar una copia": la imagen queda en la galería aunque borren el original */
+const copiaHtml=()=>Nativo.http?`<label class="sw"><input type="checkbox" data-copia ${DB.copia===false?'':'checked'}><span>Guardar una copia de las imágenes<small>Se ven sin internet y no se pierden si borran el original</small></span></label>`:'';
+function copiaVal(s){const c=s.querySelector('[data-copia]');if(!c)return false;DB.copia=c.checked;saveIndex();return c.checked;}
+const MEDIA_EXT=/\.(jpe?g|png|gif|webp|avif|bmp|mp4|webm|m4v|mov|ogv)$/i;
+async function addLinks(lines,copia,done){
+  const found=[];let bad=0,folder=false,page=false,i=0;
+  for(const raw of lines){
+    i++;busy(true,'Buscando imágenes '+(lines.length>1?i+' de '+lines.length:'')+'…');
+    const p=parseLink(raw);
+    if(!p){bad++;continue;}
+    if(p.error){folder=true;continue;}
+    let path='';try{path=new URL(p.full[0]).pathname;}catch(e){}
+    const directo=p.drive||MEDIA_EXT.test(path);let ok=false;
+    if(Nativo.http&&!directo){
+      const g=await Enlaces.buscar(p.full[0]);
+      if(g){ok=true;g.lista.forEach((c,n)=>found.push({name:g.titulo||p.name,kind:c.kind,full:c.urls,thumb:c.kind==='video'?c.urls:[c.urls[c.urls.length-1],...c.urls],dl:null,desde:g.url,pre:n<Math.max(1,g.principales)}));}
+    }
+    if(!ok){
+      const x=await probe(p);
+      if(!x){bad++;if(!directo)page=true;continue;}
+      const full=[x.url,...x.cands.filter(u=>u!==x.url)];
+      found.push({name:p.name,kind:x.kind,full,thumb:x.kind==='video'?full:p.thumb,dl:p.dl||null,pre:true});
+    }
+  }
+  busy(false);
+  const aviso=()=>{
+    if(folder)toast('Las carpetas de Drive no se pueden usar: compartí cada archivo por separado');
+    else if(bad&&page)toast(Nativo.http?'No encontré imágenes en esa página. Puede ser privada o pedir iniciar sesión.':'El navegador no deja leer esa página. Pegá el enlace directo de la imagen, o usá la app instalada.');
+    else if(bad)toast(bad+' enlace(s) no se pudieron cargar. ¿Son públicos?');
+  };
+  if(!found.length){aviso();return;}
+  const seguir=async l=>{done(await toItems(l,copia));if(bad||folder)aviso();};
+  if(found.length===found.filter(f=>f.pre).length&&found.length<=lines.length)seguir(found);
+  else chooseFound(found,seguir);
+}
+/* La página tiene varias imágenes: se elige cuáles agregar */
+function chooseFound(found,cb){
+  modal(`<h3>Elegí qué agregar</h3><div class="eleg"></div><div class="row"><button class="btn" data-x>Cancelar</button><button class="btn primary" data-ok></button></div>`,s=>{
+    const L=s.querySelector('.eleg'),ok=s.querySelector('[data-ok]'),sel=new Set(found.filter(f=>f.pre));
+    const cuenta=()=>{ok.textContent='Agregar '+sel.size;ok.disabled=!sel.size;};
+    found.forEach((f,n)=>{
+      const b=document.createElement('button');b.setAttribute('aria-label',(f.kind==='video'?'Video ':'Imagen ')+(n+1));b.setAttribute('aria-pressed',sel.has(f));
+      const m=document.createElement(f.kind==='video'?'video':'img'),c=f.thumb.slice();
+      if(f.kind==='video'){m.muted=true;m.preload='metadata';}else m.referrerPolicy='no-referrer';
+      m.onerror=()=>{const u=c.shift();if(u)m.src=u;else{b.remove();sel.delete(f);cuenta();}};
+      if(f.kind==='image')m.onload=()=>{if(!f.pre&&(m.naturalWidth<150||m.naturalHeight<150))b.remove();};
+      m.src=c.shift();
+      const k=document.createElement('span');k.className='ok';k.innerHTML=I.check;b.append(m,k);
+      b.onclick=()=>{if(sel.has(f))sel.delete(f);else sel.add(f);b.setAttribute('aria-pressed',sel.has(f));cuenta();};
+      L.appendChild(b);
+    });
+    cuenta();s.querySelector('[data-x]').onclick=closeModals;
+    ok.onclick=()=>{const l=found.filter(f=>sel.has(f));closeModals();cb(l);};
+  });
+}
+async function toItems(l,copia){
+  const out=[];let n=0;
+  for(const f of l){
+    n++;
+    if(copia&&f.kind==='image'){
+      busy(true,'Guardando '+n+' de '+l.length+'…');let b=null;
+      for(const u of [...f.full,f.dl].filter(Boolean)){try{b=await Nativo.bajar(u,f.desde);if(b.type.startsWith('image/'))break;b=null;}catch(e){}}
+      if(b){const r=await ingest([new File([b],f.name.replace(/\./g,' ')+'.'+(MIME_EXT[b.type]||'jpg'),{type:b.type})]);if(r.length){out.push(...r);continue;}}
+    }
+    out.push({id:uid(),name:f.name,kind:f.kind,mime:'',fav:false,th:false,ts:Date.now(),remote:{full:f.full,thumb:f.thumb,dl:f.dl}});
+  }
+  busy(false);return out;
+}
+
+/* ---------- elegir a qué galería va algo ---------- */
+function pickGallery(title,cb,copia){
+  modal(`<h3></h3>${copia?copiaHtml():''}<div class="mlist"></div><button class="btn" data-new>${I.plus} Nueva galería</button><button class="btn" data-x>Cancelar</button>`,s=>{
+    s.querySelector('h3').textContent=title;
+    const L=s.querySelector('.mlist'),c=()=>copiaVal(s);
+    DB.galleries.forEach(g=>{const b=document.createElement('button');b.className='mrow';b.textContent=g.name+' ('+g.items.length+')';b.onclick=()=>{const k=c();closeModals();cb(g,k);};L.appendChild(b);});
+    s.querySelector('[data-new]').onclick=()=>{const k=c();closeModals();askText('Nombre de la nueva galería','','Crear',n=>cb({id:uid(),name:n,items:[]},k));};
+    s.querySelector('[data-x]').onclick=closeModals;
+  });
+}
+function addTo(g,items){
+  if(!items.length)return;
+  if(!DB.galleries.includes(g))DB.galleries.push(g);
+  g.items.push(...items);saveIndex();
+  if(cur.key==='home')renderHome();else if(cur.key==='g:'+g.id){dirty=true;route(history.state);}
+  toast((items.length===1?'1 agregado a “':items.length+' agregados a “')+g.name+'”');
+}
+
+/* ---------- carpetas del teléfono (solo en el APK) ---------- */
+const dev={
+  abiertas:new Map(),lista:null,permiso:'',
+  /* Descargas y Pictures, con sus subcarpetas, se leen siempre salvo que las apagues */
+  elegida(r){const e=(DB.carpetas||{})[r];return e===undefined?/^(Download|Pictures)\//i.test(r):e;},
+  nombre(r){const p=r.split('/').filter(Boolean),n=p.pop()||'Memoria principal';return n==='Download'?'Descargas':n;},
+  async cargar(){
+    dev.permiso=(await Nativo.T.permiso()).estado;
+    dev.lista=dev.permiso==='no'?[]:(await Nativo.T.carpetas()).carpetas.sort((a,b)=>b.fecha-a.fecha);
+  },
+  async pintar(){
+    const box=$('#devs');if(!box||!Nativo.tel)return;
+    try{await dev.cargar();}catch(e){box.innerHTML='<h2 class="h2">En este teléfono</h2><p class="nota">No se pudieron leer las carpetas.</p>';return;}
+    if(!box.isConnected)return;
+    if(dev.permiso==='no'){
+      box.innerHTML=`<h2 class="h2">En este teléfono</h2><p class="nota">Podés ver acá las imágenes de Descargas, Pictures y otras carpetas. La app solo las lee: no las borra ni las modifica.</p><div class="actions"><button class="btn" data-p>${I.phone} Permitir ver mis imágenes</button></div>`;
+      box.querySelector('[data-p]').onclick=dev.pedir;return;
+    }
+    const l=dev.lista.filter(c=>dev.elegida(c.ruta));
+    box.innerHTML=`<h2 class="h2">En este teléfono</h2>${dev.permiso==='parcial'?'<p class="nota">Solo diste acceso a algunas imágenes. Tocá “Dar acceso a todas” para ver las carpetas completas.</p>':''}
+      <div class="list" style="padding-bottom:4px"></div><div class="actions" style="padding-bottom:calc(var(--sab) + 24px)">${dev.permiso==='parcial'?'<button class="btn" data-p>Dar acceso a todas</button>':''}<button class="btn" data-e>${I.phone} Elegir carpetas</button></div>`;
+    if(box.querySelector('[data-p]'))box.querySelector('[data-p]').onclick=dev.pedir;
+    box.querySelector('[data-e]').onclick=dev.elegir;
+    const L=box.querySelector('.list');
+    if(!l.length)L.innerHTML='<div class="empty" style="padding:16px">No hay imágenes en las carpetas elegidas.</div>';
+    l.forEach(c=>{
+      const b=document.createElement('button');b.className='card';
+      const th=document.createElement('div');th.className='cth';th.appendChild(mediaEl({dev:c.uri,kind:'image'},true));
+      const m=document.createElement('div');m.className='meta';const t=document.createElement('b');t.textContent=dev.nombre(c.ruta);
+      const n=document.createElement('span');n.textContent=c.n+(c.n===1?' elemento':' elementos')+' · '+c.ruta.replace(/\/$/,'');
+      m.append(t,n);b.append(th,m);b.onclick=()=>nav({v:'gallery',id:'d:'+c.ruta});L.appendChild(b);
+    });
+  },
+  async pedir(){
+    const antes=dev.permiso;let e='no';try{e=(await Nativo.T.pedirPermiso()).estado;}catch(x){}
+    if(e!=='total'&&e===antes)modal(`<h3>Falta el permiso</h3><p class="muted">Android no lo dio. Podés activarlo en los ajustes de la app: Permisos → Fotos y videos → Permitir todas.</p><div class="row"><button class="btn" data-x>Ahora no</button><button class="btn primary" data-ok>Abrir ajustes</button></div>`,s=>{
+      s.querySelector('[data-x]').onclick=closeModals;s.querySelector('[data-ok]').onclick=()=>{closeModals();Nativo.T.ajustes().catch(()=>{});};});
+    dev.pintar();
+  },
+  elegir(){
+    modal(`<h3>Carpetas que se leen</h3><div class="mlist"></div><button class="btn primary" data-ok>Listo</button>`,s=>{
+      const L=s.querySelector('.mlist');
+      dev.lista.slice().sort((a,b)=>a.ruta.localeCompare(b.ruta)).forEach(c=>{
+        const l=document.createElement('label');l.className='sw';l.innerHTML='<input type="checkbox"><span><b></b><small></small></span>';
+        const i=l.querySelector('input');i.checked=dev.elegida(c.ruta);
+        l.querySelector('b').textContent=dev.nombre(c.ruta);l.querySelector('small').textContent=(c.ruta.replace(/\/$/,'')||'/')+' · '+c.n;
+        i.onchange=()=>{DB.carpetas=DB.carpetas||{};DB.carpetas[c.ruta]=i.checked;saveIndex();dev.pintar();};
+        L.appendChild(l);
+      });
+      s.querySelector('[data-ok]').onclick=closeModals;
+    });
+  },
+  async abrir(id){
+    const ruta=id.slice(2);cur={key:'g:'+id};app.className='';
+    app.innerHTML=`<div class="bar"><div class="bn"><button class="ib" id="bBack" aria-label="Atrás">${I.back}</button><div class="ttl"></div></div></div><div class="empty">Leyendo la carpeta…</div>`;
+    app.querySelector('.ttl').textContent=dev.nombre(ruta);$('#bBack').onclick=()=>history.back();
+    let l;try{l=(await Nativo.T.lista({ruta})).archivos;}catch(e){if(cur.key==='g:'+id)app.querySelector('.empty').textContent='No se pudo leer la carpeta.';return;}
+    if(cur.key!=='g:'+id)return;
+    const f=DB.devFav||{};
+    const g={id,name:dev.nombre(ruta),dev:true,items:l.map(a=>f[a.uri]||{id:'m:'+a.uri,name:a.nombre.replace(/\.[^.]+$/,''),kind:a.video?'video':'image',mime:a.mime,file:a.nombre,fav:false,dev:a.uri})};
+    dev.abiertas.clear();dev.abiertas.set(id,g);renderGallery(g);
+  },
+  copiar(){
+    const l=cur.items.filter(i=>selected.has(i.id));if(!l.length)return;
+    pickGallery('Copiar '+l.length+' a…',async g=>{
+      const items=[];let n=0,mal=0;
+      for(const i of l){busy(true,'Copiando '+(++n)+' de '+l.length+'…');try{items.push(...await ingest([await Nativo.leer({uri:i.dev,nombre:i.file||i.name,mime:i.mime})]));}catch(e){mal++;}}
+      busy(false);history.back();
+      setTimeout(()=>{addTo(g,items);if(mal)toast(mal+' no se pudieron copiar');},80);
+    });
+  }
+};
+
+/* ---------- lo que otras apps mandan con Compartir ---------- */
+async function recibir(){
+  let r;try{r=await Nativo.T.recibido();}catch(e){return;}
+  if(!r||(!r.texto&&!r.archivos.length))return;
+  const hacer=()=>{
+    if(r.archivos.length){
+      pickGallery(r.archivos.length===1?'Guardar la imagen en…':'Guardar '+r.archivos.length+' en…',async g=>{
+        const items=[];let mal=0;
+        for(const a of r.archivos){busy(true,'Guardando…');try{items.push(...await ingest([await Nativo.leer(a)]));}catch(e){mal++;}}
+        busy(false);addTo(g,items);if(mal)toast(mal+' no se pudieron leer');
+      });return;
+    }
+    const u=r.texto.match(/https?:\/\/[^\s"'<>]+/g);
+    if(!u){toast('Lo que compartiste no tiene un enlace');return;}
+    pickGallery('Guardar el enlace en…',(g,c)=>addLinks([...new Set(u)],c,its=>addTo(g,its)),true);
+  };
+  if(lkMode==='abrir')alAbrir=hacer;else hacer();   // con la galería bloqueada, espera a que entres
+}
+let alAbrir=null;
+
+/* ---------- menú y copia de respaldo ---------- */
+function homeMenu(){
+  modal(`<h3>Opciones</h3>${Nativo.tel&&dev.permiso&&dev.permiso!=='no'?`<button class="btn" data-f>${I.phone} Elegir carpetas del teléfono</button>`:''}
+    <button class="btn" data-g>${I.download} Guardar una copia de mis galerías</button><button class="btn" data-t>${I.plus} Traer una copia</button><button class="btn" data-x>Cancelar</button>`,s=>{
+    const on=(k,f)=>{const b=s.querySelector('[data-'+k+']');if(b)b.onclick=()=>{closeModals();f();};};
+    on('f',dev.elegir);on('g',backup);on('t',restore);on('x',()=>{});
+  });
+}
+const MAGIA='GALERIA1';
+async function backup(){
+  if(!DB.galleries.length){toast('Todavía no hay galerías para guardar');return;}
+  busy(true,'Preparando la copia…');
+  try{
+    const partes=[],blobs=[];
+    for(const g of DB.galleries)for(const i of g.items)if(!i.remote)for(const k of [i.id,i.id+':t']){const b=await bGet(k);if(b){partes.push(b);blobs.push({k,type:b.type,size:b.size});}}
+    const j=new TextEncoder().encode(JSON.stringify({galleries:DB.galleries,blobs}));
+    const f=new Blob([MAGIA+String(j.length).padStart(12,'0'),j,...partes],{type:'application/octet-stream'});
+    busy(false);saveBlob(f,'copia-de-mi-galeria-'+new Date().toISOString().slice(0,10)+'.galeria');
+    if(!Nativo.tel)toast('Copia guardada en Descargas');
+  }catch(e){busy(false);toast('No se pudo preparar la copia');}
+}
+function restore(){
+  const i=document.createElement('input');i.type='file';
+  i.addEventListener('click',()=>{picking=true;});i.addEventListener('cancel',()=>{picking=false;});
+  i.onchange=async()=>{
+    picking=false;const f=i.files[0];if(!f)return;
+    busy(true,'Trayendo la copia…');let nuevas=0,fallo='';
+    try{
+      const c=await f.slice(0,20).text();if(!c.startsWith(MAGIA))throw new Error('Ese archivo no es una copia de la galería');
+      const n=+c.slice(8),d=JSON.parse(await f.slice(20,20+n).text());let p=20+n;
+      const ya=new Set();DB.galleries.forEach(g=>g.items.forEach(x=>ya.add(x.id)));
+      const pos=new Map();for(const b of d.blobs){pos.set(b.k,[p,b]);p+=b.size;}
+      if(p>f.size)throw new Error('La copia está incompleta');
+      for(const g of d.galleries){
+        const its=[];
+        for(const x of g.items){
+          if(ya.has(x.id))continue;
+          for(const k of [x.id,x.id+':t']){const q=pos.get(k);if(q)await bPut(k,new Blob([await f.slice(q[0],q[0]+q[1].size).arrayBuffer()],{type:q[1].type}));}
+          its.push(x);busy(true,'Trayendo la copia… '+(++nuevas));
+        }
+        const m=DB.galleries.find(y=>y.id===g.id);
+        if(m)m.items.push(...its);else if(its.length)DB.galleries.push({...g,items:its});
+        saveIndex();
+      }
+    }catch(e){fallo=/copia/.test(e.message||'')?e.message:'No se pudo traer todo: puede faltar espacio';}
+    busy(false);if(cur.key==='home')renderHome();
+    toast(fallo||(nuevas?nuevas+' elementos recuperados':'Ya tenías todo lo de esa copia'));
+  };
+  i.click();
 }
 
 /* ---------- descarga ---------- */
 const MIME_EXT={'image/jpeg':'jpg','image/png':'png','image/gif':'gif','image/webp':'webp','image/avif':'avif','image/bmp':'bmp','image/svg+xml':'svg','video/webm':'webm','video/mp4':'mp4','video/quicktime':'mov','video/ogg':'ogv','video/x-matroska':'mkv','video/3gpp':'3gp'};
 function saveBlob(blob,fname){
+  if(Nativo.tel){Nativo.guardar(blob,fname).then(c=>toast('Guardado en '+c)).catch(e=>toast(e.message||'No se pudo guardar'));return;}
   const a=document.createElement('a'),u=URL.createObjectURL(blob);
   a.href=u;a.download=fname;document.body.appendChild(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(u),5000);
@@ -837,6 +1095,11 @@ function saveBlob(blob,fname){
 async function downloadCurrent(){
   const it=V.list&&V.list[V.idx];if(!it)return;
   const base=(it.name||'archivo').replace(/[\\/:*?"<>|]+/g,'_');
+  if(it.dev){toast('Esta ya está guardada en tu teléfono');return;}
+  if(it.remote&&Nativo.http){
+    toast('Descargando…');
+    for(const u of [it.remote.dl,...it.remote.full].filter(Boolean)){try{const b=await Nativo.bajar(u);saveBlob(b,base+'.'+(MIME_EXT[b.type]||'jpg'));return;}catch(e){}}
+  }
   if(!it.remote){
     const b=await bGet(it.id);
     if(!b){toast('El archivo no está disponible');return;}
@@ -866,8 +1129,8 @@ async function downloadCurrent(){
 const LK_KEY='galeria_bloqueo',LK_GRACIA=30000,LK_INTENTOS=5;
 const lockEl=$('#lock');
 let LK=null,lkMode='',lkTimer=0,lkBusy=false;
-function lkLoad(){try{const j=JSON.parse(localStorage.getItem(LK_KEY));if(j&&j.h&&j.s)LK=j;}catch(e){}}
-function lkSave(){try{if(LK)localStorage.setItem(LK_KEY,JSON.stringify(LK));else localStorage.removeItem(LK_KEY);return true;}catch(e){return false;}}
+function lkLoad(){try{const j=JSON.parse(localStorage.getItem(LK_KEY));if(j&&j.h&&j.s)LK=j;}catch(e){}if(LK&&Nativo.tel)Nativo.T.ocultarEnRecientes({si:true}).catch(()=>{});}
+function lkSave(){if(Nativo.tel)Nativo.T.ocultarEnRecientes({si:!!LK}).catch(()=>{});try{if(LK)localStorage.setItem(LK_KEY,JSON.stringify(LK));else localStorage.removeItem(LK_KEY);return true;}catch(e){return false;}}
 async function lkHash(txt,salt){
   if(window.crypto&&crypto.subtle){
     const e=new TextEncoder(),k=await crypto.subtle.importKey('raw',e.encode(txt),'PBKDF2',false,['deriveBits']);
@@ -935,6 +1198,7 @@ function lkBars({title,hint,ok,onOk,cancel,link}){
     };
     tick();if(bOk.disabled)lkTimer=setInterval(tick,500);
   }
+  if(link&&link.huella){const b=document.createElement('button');b.className='btn';b.innerHTML=I.finger+' Usar huella';b.onclick=link.huella;q('.lkbox').appendChild(b);}
   if(link){const b=document.createElement('button');b.className='link';b.textContent=link.text;b.onclick=link.go;q('.lkbox').appendChild(b);}
   paint();q('h2').focus({preventScroll:true});
   return{wait};
@@ -951,10 +1215,17 @@ async function lkCheck(v){   // null si es correcta
 /* Pide la combinación para entrar */
 function lkAsk(then){
   lkShow('abrir');
+  const entrar=()=>{lkClose();if(then)then();const f=alAbrir;alAbrir=null;if(f)setTimeout(f,50);};
+  const huella=LK.b&&Nativo.tel?async()=>{
+    if(lkBusy||lkMode!=='abrir')return;lkBusy=true;
+    let ok=false;try{ok=(await Nativo.T.huella({motivo:'Desbloquear la galería'})).ok;}catch(e){toast(e.message||'No se pudo usar la huella');}
+    lkBusy=false;if(ok&&lkMode==='abrir'){LK.f=0;LK.t=0;lkSave();entrar();}
+  }:null;
   const s=lkBars({title:'Galería bloqueada',hint:'Llená cada barra hasta tu posición y tocá Abrir. Después de la 10 vuelve a 0.',ok:'Abrir',
-    onOk:async v=>{const r=await lkCheck(v);if(r)return r;lkClose();if(then)then();},
-    link:{text:'Olvidé la combinación',go:()=>lkForgot(then)}});
+    onOk:async v=>{const r=await lkCheck(v);if(r)return r;entrar();},
+    link:{huella,text:'Olvidé la combinación',go:()=>lkForgot(then)}});
   if(LK.t>Date.now())s.wait();
+  if(huella)setTimeout(huella,350);
 }
 function lkForgot(then){
   clearInterval(lkTimer);
@@ -965,7 +1236,7 @@ function lkForgot(then){
     if(lkBusy)return;lkBusy=true;
     const c=i.value.toUpperCase().replace(/[^A-Z0-9]/g,''),ok=await lkHash(c,LK.s)===LK.r;lkBusy=false;
     if(!ok){lockEl.querySelector('#lkMsg').textContent='Ese código no es correcto.';return;}
-    LK=null;lkSave();lkClose();if(then)then();
+    LK=null;lkSave();lkClose();if(then)then();if(alAbrir){const f=alAbrir;alAbrir=null;setTimeout(f,50);}
     if(cur.key==='home')renderHome();
     toast('Bloqueo quitado. Podés crear otro desde el candado.');
   };
@@ -984,7 +1255,7 @@ function lkRepeat(v){
 }
 async function lkCode(v){
   const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',rnd=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(x=>A[x%32]).join('');
-  const code=rnd(12),salt=rnd(16),nuevo={s:salt,h:await lkHash(v.join('-'),salt),r:await lkHash(code,salt),f:0,t:0};
+  const code=rnd(12),salt=rnd(16),nuevo={s:salt,h:await lkHash(v.join('-'),salt),r:await lkHash(code,salt),f:0,t:0,b:!!(LK&&LK.b)};
   if(lkMode!=='ajuste')return;
   lockEl.innerHTML=`<div class="lkbox"><h2>Anotá este código</h2><p>Si olvidás la combinación, es la única forma de volver a entrar. Se muestra una sola vez: escribilo en papel.</p>
     <div class="lkcode">${code.match(/.{4}/g).join('-')}</div>
@@ -1001,11 +1272,21 @@ function lkVerify(title,then){
   const s=lkBars({title,hint:'Primero poné la combinación actual.',ok:'Continuar',cancel:true,onOk:async v=>{const r=await lkCheck(v);if(r)return r;then();}});
   if(LK.t>Date.now())s.wait();
 }
-function lockMenu(){
+async function lockMenu(){
   if(!LK){lkAdjust(lkSetup);return;}
+  let hay=false;if(Nativo.tel)try{hay=(await Nativo.T.hayHuella()).hay;}catch(e){}
   modal(`<h3>Bloqueo</h3><button class="btn primary" data-b>${I.lock} Bloquear ahora</button>
+    ${hay||LK.b?`<button class="btn" data-h>${I.finger} ${LK.b?'Dejar de usar la huella':'Entrar también con la huella'}</button>`:''}
     <button class="btn" data-c>Cambiar combinación</button><button class="btn" data-q>Quitar bloqueo</button><button class="btn" data-x>Cancelar</button>`,s=>{
-    const on=(k,f)=>{s.querySelector('[data-'+k+']').onclick=()=>{closeModals();f();};};
+    const on=(k,f)=>{const b=s.querySelector('[data-'+k+']');if(b)b.onclick=()=>{closeModals();f();};};
+    on('h',()=>{
+      if(LK.b){LK.b=false;lkSave();toast('Ahora solo se entra con la combinación');return;}
+      lkAdjust(()=>lkVerify('Entrar con la huella',async()=>{
+        let ok=false;try{ok=(await Nativo.T.huella({motivo:'Confirmá tu huella para activarla'})).ok;}catch(e){}
+        if(ok){LK.b=true;lkSave();}
+        history.back();toast(ok?'Huella activada':'No se activó la huella');
+      }));
+    });
     on('b',()=>lkAsk());on('x',()=>{});
     on('c',()=>lkAdjust(()=>lkVerify('Cambiar combinación',lkSetup)));
     on('q',()=>lkAdjust(()=>lkVerify('Quitar bloqueo',()=>{LK=null;lkSave();renderHome();history.back();toast('Bloqueo quitado');})));
@@ -1018,7 +1299,7 @@ picker.addEventListener('click',()=>{picking=true;});
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden){hidAt=Date.now();return;}
   const fuera=Date.now()-hidAt,p=picking;picking=false;
-  if(!LK||p||lkMode==='abrir'||fuera<LK_GRACIA)return;
+  if(!LK||p||lkMode==='abrir'||fuera<LK_GRACIA){if(Nativo.tel&&!lkMode&&cur.key==='home'&&!modalRoot.children.length)dev.pintar();return;}
   if(lkMode==='ajuste')history.back();
   setTimeout(()=>lkAsk(),lkMode==='ajuste'?80:0);
 });
@@ -1031,6 +1312,12 @@ document.addEventListener('visibilitychange',()=>{
   history.replaceState({v:'home'},'');
   lkLoad();
   if(LK)lkAsk(()=>route({v:'home'}));else route({v:'home'});
+  if(Nativo.tel){Nativo.T.addListener('recibido',recibir);recibir();}
+  if(Nativo.App)Nativo.App.addListener('backButton',e=>{
+    if(lkMode==='abrir'){Nativo.App.minimizeApp();return;}
+    if(modalRoot.children.length){closeModals();return;}
+    if(e.canGoBack)history.back();else Nativo.App.minimizeApp();
+  });
 })();
 })();
 </script>

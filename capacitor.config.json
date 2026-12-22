@@ -1,0 +1,10 @@
+{
+  "appId": "uy.migaleria.app",
+  "appName": "Mi Galería",
+  "webDir": "www",
+  "plugins": {
+    "SystemBars": {
+      "style": "DARK"
+    }
+  }
+}
